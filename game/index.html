@@ -47,10 +47,10 @@
   .rule { font-size: 14.5px; line-height: 1.5; color: #e2e8f0; }
   .rule b { color: #ffd678; }
   button { font-family: inherit; cursor: pointer; }
-  .bigbtn { display: block; width: 100%; padding: 11px 8px; margin-top: 10px; font-size: 17px; font-weight: bold; letter-spacing: 1.5px;
+  .bigbtn { display: block; width: 100%; padding: 9px 8px; margin-top: 8px; font-size: 17px; font-weight: bold; letter-spacing: 1.5px;
     color: #1c1005; background: linear-gradient(180deg, #fde68a, #f59e0b); border: 2px solid #fff3c4; border-radius: 11px; box-shadow: 0 5px 16px rgba(245,158,11,.4); }
   .bigbtn:hover { filter: brightness(1.09); }
-  .ghostbtn { display: block; width: 100%; padding: 8px; margin-top: 8px; font-size: 14px; letter-spacing: 1.5px; color: #dbeafe;
+  .ghostbtn { display: block; width: 100%; padding: 6px; margin-top: 7px; font-size: 14px; letter-spacing: 1.5px; color: #dbeafe;
     background: rgba(30,58,95,.7); border: 1.5px solid rgba(159,192,234,.55); border-radius: 10px; }
   .ghostbtn:hover { background: rgba(43,78,125,.85); }
   #passBtn.pulse { animation: pulse 1s ease-in-out infinite alternate; }
@@ -88,8 +88,8 @@
   .card .key { position: absolute; top: 7px; right: 9px; width: 24px; height: 24px; border-radius: 6px; background: rgba(255,255,255,.16);
     border: 1.5px solid rgba(255,255,255,.5); color: #fff; font-size: 15px; font-weight: bold; text-align: center; line-height: 22px; }
   .card .suit { font-size: 19px; font-weight: bold; letter-spacing: 1.6px; display: flex; align-items: center; gap: 7px; }
-  .card .name { font-size: 19.5px; font-weight: bold; line-height: 1.12; margin-top: 5px; min-height: 44px; color: #fff; }
-  .card .art { height: 42px; display: flex; align-items: center; justify-content: center; opacity: .95; }
+  .card .name { font-size: 19.5px; font-weight: bold; line-height: 1.12; margin-top: 4px; min-height: 40px; color: #fff; }
+  .card .art { height: 32px; display: flex; align-items: center; justify-content: center; opacity: .95; }
   .card .stats { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 2px; }
   .card .pow .n { font-size: 40px; font-weight: bold; line-height: .95; color: #fff; }
   .card .pow .k { font-size: 10.5px; letter-spacing: 2px; color: #bcd3f2; }
@@ -184,8 +184,8 @@
         <b class="c-stone">STONE</b> blocks all
       </div>
       <p class="rule" style="margin-top:9px"><b>Counter:</b> no damage, your POWER hits the Storm.<br>
-      <b>Same suit:</b> half damage. <b>Losing suit:</b> full damage.</p>
-      <button class="bigbtn" id="passBtn" title="Take the full hit and discard your priciest card">PASS — TAKE THE HIT</button>
+      <b>Same suit:</b> half damage, rounded up. <b>Losing suit:</b> full damage.</p>
+      <button class="bigbtn" id="passBtn" title="Take the full hit and discard your priciest card">PASS — TAKE THE HIT</button><div class="sub" style="font-size:12.5px;margin-top:4px">Full damage; discard your priciest card.</div>
       <button class="ghostbtn" id="restartBtn">↻ RESTART RUN</button>
       <button class="ghostbtn" id="soundBtn">SOUND: ON</button>
     </aside>
@@ -216,7 +216,7 @@
 
   <div class="overlay" id="draftScreen" hidden>
     <h2 style="font-size:52px; color:#ffd678; font-weight:bold; letter-spacing:4px">✦ DAWN DRAFT ✦</h2>
-    <p class="lede" id="draftLede">The storm pauses. Choose 1 card — it joins your deck and your hand at once.</p>
+    <p class="lede" id="draftLede">The storm pauses. Choose 1 card — it joins your hand at once.</p>
     <div id="draftCards"></div>
     <div class="controls">Click a card, or press 1 · 2 · 3</div>
   </div>
@@ -286,6 +286,7 @@ const ri = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 let S = null; // game state
+let runGen = 0; // bumped each run; stale resolve timers check it
 let soundOn = true, audio = null;
 function beep(freq, dur, type, gain) {
   if (!soundOn) return;
@@ -308,10 +309,11 @@ function makeIntent(night) {
   return { suit, attack: ri(lo, hi), name: STORM_NAMES[suit][ri(0, 3)] };
 }
 function newRun(fixedSeed) {
-  seed = fixedSeed != null ? fixedSeed : (params.get("seed") ? parseInt(params.get("seed"), 10) : ri(1000, 99999));
+  runGen++;
+  seed = fixedSeed != null ? fixedSeed : (params.get("seed") && !isNaN(parseInt(params.get("seed"), 10)) ? parseInt(params.get("seed"), 10) : Math.floor(Math.random() * 90000) + 1000);
   rng = mulberry32(seed);
   S = { phase: "play", night: 1, oil: 20, light: 3, bonusLight: 0, stormHp: 30, score: 0,
-        deck: shuffle(startingDeck()), hand: [], discard: [], queue: [], busy: false, over: false, won: false };
+        deck: shuffle(startingDeck()), hand: [], discard: [], queue: [], busy: false, over: false, won: false, draftPool: DRAFT_POOL.slice() };
   for (let n = 1; n <= 12; n++) S.queue.push(makeIntent(Math.min(n, 10)));
   for (let i = 0; i < 5; i++) drawCard();
   $("titleScreen").hidden = true; $("endScreen").hidden = true; $("draftScreen").hidden = true;
@@ -352,7 +354,7 @@ function render() {
   $("oilText").textContent = Math.max(0, S.oil);
   $("oilBar").style.width = Math.max(0, S.oil / 20 * 100) + "%";
   let pips = "";
-  for (let i = 0; i < 4; i++) pips += '<span class="' + (i < S.light ? "" : "off") + '">✦</span>';
+  for (let i = 0; i < Math.max(3, S.light); i++) pips += '<span class="' + (i < S.light ? "" : "off") + '">✦</span>';
   $("lightPips").innerHTML = pips;
   $("lightText").textContent = S.light + " Light left this night";
   $("deckText").textContent = S.deck.length;
@@ -360,6 +362,7 @@ function render() {
   $("seedText").textContent = seed;
   // opponent previews: the next two attacks, face up
   $("previews").innerHTML = [1, 2].map(i => {
+    if (S.night + i > 10) return '<div class="mini" style="border-color:#f59e0b"><div class="when">' + (i === 1 ? "NEXT" : "THEN") + '</div><div class="suit" style="color:#fbbf24">DAWN</div><div style="font-style:italic;font-size:13.5px;color:#cbd5e1">if you last</div></div>';
     const p = S.queue[i]; if (!p) return "";
     const s = SUITS[p.suit];
     return '<div class="mini" style="border-color:' + s.color + '"><div class="when">' + (i === 1 ? "NEXT NIGHT" : "THEN") + '</div>' +
@@ -430,7 +433,7 @@ function playCard(i) {
   msg += applyFx(card);
   banner(msg);
   render();
-  setTimeout(() => { $("intent").classList.remove("hit"); endNight(); }, 950);
+  const gen = runGen; setTimeout(() => { if (gen !== runGen) return; $("intent").classList.remove("hit"); endNight(); }, 950);
 }
 function passTurn() {
   if (!S || S.busy || S.phase !== "play") return;
@@ -443,13 +446,13 @@ function passTurn() {
   banner("You shield the flame and take the hit: −" + intent.attack + " Oil, discarded " + (dropped ? dropped.name : "nothing") + "  (+10)");
   beep(150, .35, "sawtooth", .06); fxFlash("hurt");
   render();
-  setTimeout(endNight, 950);
+  const gen = runGen; setTimeout(() => { if (gen === runGen) endNight(); }, 950);
 }
 function endNight() {
   S.busy = false;
+  if (S.stormHp <= 0) return finish(true, "The Storm Keeper shatters on night " + S.night + " — its 30 HP burned away by your counters.");
   // The lamp itself burns oil every night: 1, rising to 2 from night 4.
   S.oil -= S.night >= 4 ? 2 : 1;
-  if (S.stormHp <= 0) return finish(true, "The Storm Keeper shatters — its 30 HP burned away by your counters.");
   if (S.oil <= 0) return finish(false, "The oil ran dry on night " + S.night + " and the Storm took the shore.");
   S.score += 100; // survived the night
   if (S.night >= 10) return finish(true, "Ten nights weathered. Dawn breaks over a calm sea — the light still burns.");
@@ -457,16 +460,16 @@ function endNight() {
   S.night++;
   S.queue.shift();
   S.light = 3 + S.bonusLight; S.bonusLight = 0;
-  drawCard();
+  if (!drafted) drawCard(); // on draft nights the drafted card fills the hand back to 5
   if (drafted) return openDraft();
   banner("Night " + S.night + " — the Storm plays " + S.queue[0].suit + " " + S.queue[0].attack + ". Counter it!");
   render();
 }
 function openDraft() {
   S.phase = "draft";
-  const picks = shuffle(DRAFT_POOL.slice()).slice(0, 3);
+  const picks = shuffle(S.draftPool.slice()).slice(0, 3);
   S.draftPicks = picks;
-  $("draftLede").textContent = "Night " + (S.night - 1) + " survived. Choose 1 card — it joins your deck and your hand at once, before night " + S.night + ".";
+  $("draftLede").textContent = "Night " + (S.night - 1) + " survived. Choose 1 card — it joins your hand at once, before night " + S.night + ".";
   const box = $("draftCards"); box.innerHTML = "";
   picks.forEach((card, i) => {
     const b = document.createElement("button");
@@ -482,6 +485,7 @@ function openDraft() {
 function takeDraft(i) {
   if (!S || S.phase !== "draft") return;
   const card = S.draftPicks[i];
+  S.draftPool = S.draftPool.filter(c => c !== card);
   S.hand.push(card); S.phase = "play";
   $("draftScreen").hidden = true;
   banner("Drafted " + card.name + "! Night " + S.night + " — the Storm plays " + S.queue[0].suit + " " + S.queue[0].attack + ".");
@@ -495,7 +499,7 @@ function finish(won, lede) {
   $("endTitle").style.color = won ? "#ffd678" : "#fca5a5";
   $("endLede").innerHTML = (won ? "" : "<b>YOU LOSE.</b> ") + lede;
   $("endScore").textContent = S.score.toLocaleString("en-US");
-  $("endNights").textContent = (won ? 10 : Math.max(0, S.night - 1)) + " / 10";
+  $("endNights").textContent = (won ? Math.min(S.night, 10) : Math.max(0, S.night - 1)) + " / 10";
   $("endOil").textContent = Math.max(0, S.oil);
   $("endSeed").textContent = seed;
   $("againBtn").textContent = won ? "↻ PLAY AGAIN" : "↻ TRY AGAIN";
@@ -516,11 +520,11 @@ function botChoice() {
   return ok[0][1];
 }
 function simulate(n) {
-  let wins = 0, nights = 0, oilLeft = 0;
+  let wins = 0, nights = 0, oilLeft = 0, maxHand = 0;
   for (let g = 0; g < n; g++) {
     newRun(10000 + g);
     let guard = 0;
-    while (!S.over && guard++ < 60) {
+    while (!S.over && guard++ < 60) { maxHand = Math.max(maxHand, S.hand.length);
       if (S.phase === "draft") { takeDraft(0); continue; }
       const i = botChoice();
       if (i < 0) { // pass without the animation delay
@@ -540,7 +544,7 @@ function simulate(n) {
     if (S.won) wins++;
     nights += Math.min(S.night, 10); oilLeft += Math.max(0, S.oil);
   }
-  document.title = "SIM wins=" + wins + "/" + n + " avgNights=" + (nights / n).toFixed(2) + " avgOil=" + (oilLeft / n).toFixed(2);
+  document.title = "SIM wins=" + wins + "/" + n + " avgNights=" + (nights / n).toFixed(2) + " avgOil=" + (oilLeft / n).toFixed(2) + " maxHand=" + maxHand;
   banner(document.title);
 }
 
@@ -567,17 +571,17 @@ addEventListener("resize", fit); fit();
    so the four required screenshots show title / duel / win / loss clearly. */
 function stageDuel() {
   newRun(4217);
-  S.night = 4; S.oil = 14; S.light = 2; S.stormHp = 19; S.score = 1240;
+  S.night = 4; S.oil = 14; S.light = 3; S.stormHp = 19; S.score = 1240;
   S.queue = [
     { suit: "WAVE", attack: 5, name: "Black Tide" },
-    { suit: "FLAME", attack: 4, name: "Cinder Howl" },
-    { suit: "WIND", attack: 5, name: "Howling Veil" },
+    { suit: "FLAME", attack: 6, name: "Cinder Howl" },
+    { suit: "WIND", attack: 6, name: "Howling Veil" },
     ...S.queue.slice(3)
   ];
-  S.hand = [C("Storm Veil","WIND",3,2), C("Beacon Roar","FLAME",3,2), C("Harbor Swell","WAVE",2,1),
+  S.hand = [C("Tempest Waltz","WIND",4,2,"+1 Light next night"), C("Beacon Roar","FLAME",3,2), C("Harbor Swell","WAVE",2,1),
             C("Breakwater","STONE",0,2), C("Ember Spark","FLAME",1,0)];
-  S.deck = S.deck.slice(0, 11); S.discard = [C("Tide Tap","WAVE",2,0), C("Sea Breeze","WIND",2,0), C("Lantern Flare","FLAME",3,1), C("Foam Shield","WAVE",3,1)];
-  banner("Night 4 — WAVE 5 incoming. Your WIND counters it: block + 3 damage!");
+  S.deck = S.deck.slice(0, 11); S.discard = [C("Tide Tap","WAVE",1,0), C("Sea Breeze","WIND",1,0), C("Lantern Flare","FLAME",2,1), C("Foam Shield","WAVE",3,2), C("Kite Snare","WIND",3,2)];
+  banner("Night 4 — WAVE 5 incoming. Your drafted WIND counters it: block + 4 damage!");
   render();
 }
 const shot = params.get("shot");

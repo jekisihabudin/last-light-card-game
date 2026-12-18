@@ -23,12 +23,12 @@ lighthouse lamp burning against a storm that plays its hand face up.
 - The Storm has **30 HP**. Win by burning it to zero or surviving all
   10 nights; lose if your Oil reaches zero.
 - **Draft 1 of 3 cards after nights 2, 4, 6 and 8** — drafted cards join
-  your deck and hand at once. The starting deck is 20 cards (6 Flame,
+  your hand at once. The starting deck is 20 cards (6 Flame,
   6 Wind, 6 Wave, 2 Stone); the discard reshuffles if the deck runs out.
 - PASS is the anti-softlock: take the full hit and discard your priciest
   card, so a hand you cannot afford can never freeze the run.
 - Seeded runs (`?seed=4217`), score, one-click restart, local WebAudio
-  sounds, and a greedy-bot playtest mode (`?sim=1000`, ~86% bot wins —
+  sounds, and a greedy-bot playtest mode (`?sim=1000`, ~65% greedy-bot wins —
   a first-time human run is a real fight).
 
 ## Run it
