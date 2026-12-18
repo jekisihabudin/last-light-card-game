@@ -1,0 +1,6 @@
+out/
+*.tar.gz
+.env
+*keypair*
+*secret*
+node_modules/
